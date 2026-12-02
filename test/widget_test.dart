@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tecgram/main.dart';
+import 'package:tarogram/main.dart';
 
 void main() {
   testWidgets('La app arranca en el login por teléfono', (tester) async {

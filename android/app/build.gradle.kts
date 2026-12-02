@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "mx.edu.itmerida.tecgram"
+    namespace = "mx.edu.itmerida.tarogram"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "mx.edu.itmerida.tecgram"
+        applicationId = "mx.edu.itmerida.tarogram"
 
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion

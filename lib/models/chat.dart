@@ -1,5 +1,5 @@
-import 'package:tecgram/models/mensaje.dart';
-import 'package:tecgram/models/usuario.dart';
+import 'package:tarogram/models/mensaje.dart';
+import 'package:tarogram/models/usuario.dart';
 
 // Una conversación de la bandeja de entrada: contacto + sus mensajes.
 class Chat {

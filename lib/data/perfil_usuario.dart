@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:tecgram/models/usuario.dart';
+import 'package:tarogram/models/usuario.dart';
 
 // Perfil del usuario en Firestore (código de Diego): al entrar por teléfono,
 // si el usuario no tiene documento en usuarios/{uid} se crea con sus datos;

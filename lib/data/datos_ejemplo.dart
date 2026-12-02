@@ -1,6 +1,6 @@
-import 'package:tecgram/models/chat.dart';
-import 'package:tecgram/models/mensaje.dart';
-import 'package:tecgram/models/usuario.dart';
+import 'package:tarogram/models/chat.dart';
+import 'package:tarogram/models/mensaje.dart';
+import 'package:tarogram/models/usuario.dart';
 
 // Datos de ejemplo: como no hay servidor, los chats viven aquí.
 // Al abrir un chat, la lista de mensajes se copia para poder agregar
