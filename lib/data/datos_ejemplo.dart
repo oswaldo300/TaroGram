@@ -14,11 +14,66 @@ class DatosEjemplo {
     return _ahora.subtract(Duration(minutes: minutos, hours: horas));
   }
 
+  // Contactos para "Nuevo chat" y "Nuevo grupo": los de los chats
+  // más algunos que todavía no tienen conversación.
+  static List<Usuario> get contactos {
+    return const [
+      Usuario(nombre: 'Ana Pérez', telefono: '9991234567', iniciales: 'AP'),
+      Usuario(nombre: 'Profe Carlos', telefono: '9997654321', iniciales: 'PC'),
+      Usuario(nombre: 'Luis Tec', telefono: '9992223344', iniciales: 'LT'),
+      Usuario(nombre: 'Mamá', telefono: '9998887766', iniciales: 'M'),
+      Usuario(nombre: 'Sofía Ramos', telefono: '9993344556', iniciales: 'SR'),
+      Usuario(nombre: 'Diego Canché', telefono: '9995708985', iniciales: 'DC'),
+      Usuario(nombre: 'Carlos Méndez', telefono: '9996677889', iniciales: 'CM'),
+      Usuario(nombre: 'Valeria Gómez', telefono: '9991122334', iniciales: 'VG'),
+      Usuario(nombre: 'Equipo Proyecto Final', telefono: '9990000001', iniciales: 'PF'),
+      Usuario(nombre: 'Biblioteca ITM', telefono: '9990000007', iniciales: 'BI'),
+      Usuario(nombre: 'Servicio Social', telefono: '9990000008', iniciales: 'SS'),
+    ];
+  }
+
+  // Chat de "Mensajes guardados": UNA sola instancia compartida para que
+  // lo que se guarde desde cualquier sala aparezca en la lista.
+  static final Chat mensajesGuardados = Chat(
+    id: 'guardados',
+    fijado: true,
+    esGuardados: true,
+    contacto: const Usuario(
+      nombre: 'Mensajes guardados',
+      telefono: '',
+      iniciales: 'MG',
+    ),
+    mensajes: [
+      Mensaje(
+        texto: 'Guarda aquí tus notas, ideas y recordatorios.',
+        hora: hace(minutos: 2),
+        esMio: false,
+        leido: true,
+      ),
+    ],
+  );
+
+  // Guarda una copia de un mensaje en "Mensajes guardados".
+  static void guardarMensaje(Mensaje original) {
+    mensajesGuardados.mensajes.add(
+      Mensaje(
+        texto: original.texto,
+        hora: DateTime.now(),
+        esMio: true,
+        rutaImagen: original.rutaImagen,
+        nombreArchivo: original.nombreArchivo,
+        rutaArchivo: original.rutaArchivo,
+      ),
+    );
+  }
+
   static List<Chat> get chats {
     return [
+      mensajesGuardados,
       Chat(
         id: '1',
         fijado: true,
+        esGrupo: true,
         contacto: const Usuario(
           nombre: 'Equipo Proyecto Final',
           telefono: '9990000001',
@@ -87,6 +142,7 @@ class DatosEjemplo {
       ),
       Chat(
         id: '4',
+        esGrupo: true,
         contacto: const Usuario(
           nombre: 'Grupo Programación Móvil',
           telefono: '9990000004',

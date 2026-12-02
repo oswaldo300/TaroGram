@@ -8,6 +8,8 @@ class Chat {
   final List<Mensaje> mensajes;
   final bool fijado;
   final bool silenciado;
+  final bool esGrupo; // grupo con varios contactos
+  final bool esGuardados; // chat propio de notas, sin respuestas simuladas
 
   const Chat({
     required this.id,
@@ -15,6 +17,8 @@ class Chat {
     required this.mensajes,
     this.fijado = false,
     this.silenciado = false,
+    this.esGrupo = false,
+    this.esGuardados = false,
   });
 
   // Último mensaje, para mostrarlo en la lista de chats
