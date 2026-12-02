@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 // Logo oficial de TaroGram: el taro morado con avión de papel
@@ -24,16 +26,19 @@ class LogoTecGram extends StatelessWidget {
 
 // Avatar redondo con las iniciales del contacto, color según su nombre
 // (así cada chat tiene su color sin necesidad de fotos).
+// Si se pasa rutaFoto, muestra esa foto; si falla, caen las iniciales.
 class AvatarIniciales extends StatelessWidget {
   final String iniciales;
   final String nombre;
   final double radio;
+  final String? rutaFoto;
 
   const AvatarIniciales({
     super.key,
     required this.iniciales,
     required this.nombre,
     this.radio = 26,
+    this.rutaFoto,
   });
 
   // Color fijo a partir del nombre, para que no cambie entre pantallas
@@ -55,6 +60,21 @@ class AvatarIniciales extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (rutaFoto != null && rutaFoto!.isNotEmpty) {
+      return ClipOval(
+        child: Image.file(
+          File(rutaFoto!),
+          width: radio * 2,
+          height: radio * 2,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _avatarIniciales(),
+        ),
+      );
+    }
+    return _avatarIniciales();
+  }
+
+  Widget _avatarIniciales() {
     return CircleAvatar(
       radius: radio,
       backgroundColor: _color,
