@@ -5,7 +5,6 @@ import 'package:tecgram/screens/pantalla_chats.dart';
 import 'package:tecgram/screens/pantalla_verificacion.dart';
 import 'package:tecgram/theme/app_theme.dart';
 import 'package:tecgram/utils/validadores.dart';
-import 'package:tecgram/widgets/logo_tecgram.dart';
 import 'package:tecgram/widgets/oso_login.dart';
 
 // Entrar con número de celular, como Telegram: se escribe el número y el
@@ -211,9 +210,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
             key: _formKey,
             child: Column(
               children: [
-                const SizedBox(height: 8),
-                const LogoTecGram(tamano: 64),
-                const SizedBox(height: 4),
+                const SizedBox(height: 16),
                 const Text(
                   'TaroGram',
                   style: TextStyle(
