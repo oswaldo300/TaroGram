@@ -1,9 +1,10 @@
-# Logo del Instituto Tecnológico de Mérida
+# Logo de TaroGram y del Instituto Tecnológico de Mérida
 
-Este proyecto usa un logo dibujado con widgets (`lib/widgets/logo_tecgram.dart`:
-un avión de papel dentro de un círculo azul), no el logo oficial del ITM.
+El logo de la app es la imagen del taro morado (`assets/images/logo_tarogram.png`),
+que se muestra con el widget `LogoTecGram` (`lib/widgets/logo_tecgram.dart`).
 
-Si el maestro lo permite, se puede poner el logo oficial aquí:
+El logo oficial del ITM no se incluye aquí. Si el maestro lo permite, se puede
+poner el logo oficial:
 
 1. Guardar el archivo como `assets/images/logo_itm.png`
 2. Registrarlo en `pubspec.yaml`, bajo `flutter > assets`
