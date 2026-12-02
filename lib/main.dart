@@ -1,17 +1,19 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:rive/rive.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:tecgram/firebase_options.dart';
-import 'package:tecgram/models/usuario.dart';
-import 'package:tecgram/screens/pantalla_chats.dart';
-import 'package:tecgram/screens/pantalla_login.dart';
-import 'package:tecgram/theme/app_theme.dart';
+import 'package:tarogram/firebase_options.dart';
+import 'package:tarogram/models/usuario.dart';
+import 'package:tarogram/screens/pantalla_chats.dart';
+import 'package:tarogram/screens/pantalla_login.dart';
+import 'package:tarogram/theme/app_theme.dart';
 
-// Controla la animación de éxito del oso.
-final ValueNotifier<bool> reproduciendoExitoLogin = ValueNotifier(false);
+// Emuladores locales de Firebase (Auth + Firestore).
+// Por defecto están APAGADOS para que el login por SMS use el Firebase
+// REAL en el celular físico durante la demo. Para probar en local con
+// los emuladores, cambia este valor a true.
+const bool kUsarEmuladores = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,29 +24,28 @@ Future<void> main() async {
   // Cerrar cualquier sesión anterior al iniciar la aplicación.
   await FirebaseAuth.instance.signOut();
 
-  await FirebaseAuth.instance.useAuthEmulator(
-    '127.0.0.1',
-    9099,
-    automaticHostMapping: false,
-  );
+  if (kUsarEmuladores) {
+    // Solo para pruebas locales con Firebase Emulator.
+    await FirebaseAuth.instance.useAuthEmulator(
+      '127.0.0.1',
+      9099,
+      automaticHostMapping: false,
+    );
 
-  // Solo para pruebas locales con Firebase Emulator.
-  await FirebaseAuth.instance.setSettings(
-    appVerificationDisabledForTesting: true,
-  );
+    await FirebaseAuth.instance.setSettings(
+      appVerificationDisabledForTesting: true,
+    );
 
-  // Conectar Firestore al emulador.
-  FirebaseFirestore.instance.useFirestoreEmulator(
-    '127.0.0.1',
-    8080,
-    automaticHostMapping: false,
-  );
+    // Conectar Firestore al emulador.
+    FirebaseFirestore.instance.useFirestoreEmulator(
+      '127.0.0.1',
+      8080,
+      automaticHostMapping: false,
+    );
+  }
 
   // Configurar idioma español.
   await FirebaseAuth.instance.setLanguageCode('es');
-
-  // Inicializar Rive.
-  await RiveFile.initialize();
 
   runApp(const TecGramApp());
 }
@@ -72,22 +73,17 @@ class AuthGate extends StatelessWidget {
       return const PantallaLogin();
     }
 
-    return ValueListenableBuilder<bool>(
-      valueListenable: reproduciendoExitoLogin,
-      builder: (context, reproduciendo, _) {
-        return StreamBuilder<User?>(
-          initialData: FirebaseAuth.instance.currentUser,
-          stream: FirebaseAuth.instance.authStateChanges(),
-          builder: (context, snapshot) {
-            final usuarioFirebase = snapshot.data;
+    return StreamBuilder<User?>(
+      initialData: FirebaseAuth.instance.currentUser,
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        final usuarioFirebase = snapshot.data;
 
-            if (usuarioFirebase != null && !reproduciendo) {
-              return PantallaChats(usuario: _usuarioDe(usuarioFirebase));
-            }
+        if (usuarioFirebase != null) {
+          return PantallaChats(usuario: _usuarioDe(usuarioFirebase));
+        }
 
-            return const PantallaLogin();
-          },
-        );
+        return const PantallaLogin();
       },
     );
   }

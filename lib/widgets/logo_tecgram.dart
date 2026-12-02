@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-// Logo de TecGram dibujado con widgets (sin imagen externa).
-// Es un avión de papel, como el de Telegram, dentro de un círculo azul.
+// Logo oficial de TaroGram: el taro morado con avión de papel
+// (assets/images/logo_tarogram.png), con bordes redondeados.
 // El logo oficial del ITM no se incluye: ver assets/images/README.md
 class LogoTecGram extends StatelessWidget {
   final double tamano;
@@ -10,21 +10,13 @@ class LogoTecGram extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: tamano,
-      height: tamano,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF54A9EB), Color(0xFF0088CC)],
-        ),
-      ),
-      child: Icon(
-        Icons.send_rounded,
-        color: Colors.white,
-        size: tamano * 0.5,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(tamano * 0.28),
+      child: Image.asset(
+        'assets/images/logo_tarogram.png',
+        width: tamano,
+        height: tamano,
+        fit: BoxFit.cover,
       ),
     );
   }

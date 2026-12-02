@@ -1,10 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:tecgram/data/perfil_usuario.dart';
-import 'package:tecgram/screens/pantalla_chats.dart';
-import 'package:tecgram/theme/app_theme.dart';
-import 'package:tecgram/widgets/oso_login.dart';
+import 'package:tarogram/data/perfil_usuario.dart';
+import 'package:tarogram/screens/pantalla_chats.dart';
+import 'package:tarogram/theme/app_theme.dart';
+import 'package:tarogram/widgets/logo_tecgram.dart';
 
 // Pantalla donde se escribe el código de 6 dígitos que llegó por SMS.
 // Si el número es nuevo, aquí se crea la cuenta y su perfil en Firestore;
@@ -35,19 +35,12 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
   late String _verificationId;
   int? _resendToken;
   bool _isLoading = false;
-  bool _tapandoOjos = false;
-  int _exitos = 0;
-  int _fallos = 0;
 
   @override
   void initState() {
     super.initState();
     _verificationId = widget.verificationId;
     _resendToken = widget.resendToken;
-    _focoCodigo.addListener(() {
-      if (!mounted) return;
-      setState(() => _tapandoOjos = _focoCodigo.hasFocus);
-    });
   }
 
   @override
@@ -77,8 +70,6 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
 
     if (!mounted) return;
 
-    // El oso celebra antes de entrar a los chats.
-    setState(() => _exitos++);
     _mostrarMensaje('¡Bienvenido, ${usuario.nombre}!', esError: false);
     await Future.delayed(const Duration(milliseconds: 1200));
 
@@ -104,7 +95,6 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
       await _entrarConCredencial(credencial);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      setState(() => _fallos++);
 
       String mensaje;
       switch (e.code) {
@@ -123,7 +113,6 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
       _mostrarMensaje(mensaje, esError: true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _fallos++);
       _mostrarMensaje('Error inesperado: $e', esError: true);
     } finally {
       if (mounted) {
@@ -155,10 +144,7 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
         },
         verificationFailed: (FirebaseAuthException e) {
           if (!mounted) return;
-          setState(() {
-            _isLoading = false;
-            _fallos++;
-          });
+          setState(() => _isLoading = false);
           _mostrarMensaje(
             e.message ?? 'No se pudo reenviar el código.',
             esError: true,
@@ -201,7 +187,7 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Verificar teléfono'),
-        backgroundColor: AppTheme.azulTelegram,
+        backgroundColor: AppTheme.moradoTaro,
         foregroundColor: Colors.white,
       ),
       body: SafeArea(
@@ -213,12 +199,7 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  OsoLogin(
-                    tapandoOjos: _tapandoOjos,
-                    mirada: 0,
-                    exitos: _exitos,
-                    fallos: _fallos,
-                  ),
+                  const LogoTecGram(tamano: 84),
                   const SizedBox(height: 20),
                   const Text(
                     'Verifica tu número',
@@ -267,7 +248,7 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _verificarCodigo,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.azulTelegram,
+                        backgroundColor: AppTheme.moradoTaro,
                         foregroundColor: Colors.white,
                       ),
                       child: _isLoading

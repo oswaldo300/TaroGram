@@ -1,11 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:tecgram/data/perfil_usuario.dart';
-import 'package:tecgram/screens/pantalla_chats.dart';
-import 'package:tecgram/screens/pantalla_verificacion.dart';
-import 'package:tecgram/theme/app_theme.dart';
-import 'package:tecgram/utils/validadores.dart';
-import 'package:tecgram/widgets/oso_login.dart';
+import 'package:tarogram/data/perfil_usuario.dart';
+import 'package:tarogram/screens/pantalla_chats.dart';
+import 'package:tarogram/screens/pantalla_verificacion.dart';
+import 'package:tarogram/theme/app_theme.dart';
+import 'package:tarogram/utils/validadores.dart';
+import 'package:tarogram/widgets/logo_tecgram.dart';
 
 // Entrar con número de celular, como Telegram: se escribe el número y el
 // nombre, Firebase manda un SMS con un código y se verifica en la siguiente
@@ -22,48 +22,20 @@ class _PantallaLoginState extends State<PantallaLogin> {
   final _telefonoController = TextEditingController();
   final _nombreController = TextEditingController();
 
-  final _focoTelefono = FocusNode();
-  final _focoNombre = FocusNode();
-
   bool _isLoading = false;
   bool _navegando = false;
-  bool _mirandoCampo = false;
-  double _mirada = 0;
-  int _fallos = 0;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _focoTelefono.addListener(() {
-      if (!mounted) return;
-      setState(() => _mirandoCampo = _focoTelefono.hasFocus);
-    });
-
-    _focoNombre.addListener(() {
-      if (!mounted) return;
-      setState(() {
-        _mirandoCampo = _focoNombre.hasFocus;
-        if (_focoNombre.hasFocus) _mirada = 0;
-      });
-    });
-  }
 
   @override
   void dispose() {
     _telefonoController.dispose();
     _nombreController.dispose();
-    _focoTelefono.dispose();
-    _focoNombre.dispose();
     super.dispose();
   }
 
   Future<void> _iniciarSesion() async {
     FocusScope.of(context).unfocus();
-    setState(() => _mirandoCampo = false);
 
     if (!_formKey.currentState!.validate()) {
-      setState(() => _fallos++);
       return;
     }
 
@@ -112,10 +84,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
           } catch (e) {
             _navegando = false;
             if (!mounted) return;
-            setState(() {
-              _isLoading = false;
-              _fallos++;
-            });
+            setState(() => _isLoading = false);
             _mostrarMensaje('No se pudo iniciar sesión.', esError: true);
           }
         },
@@ -123,10 +92,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
         verificationFailed: (FirebaseAuthException e) {
           if (!mounted) return;
           _navegando = false;
-          setState(() {
-            _isLoading = false;
-            _fallos++;
-          });
+          setState(() => _isLoading = false);
 
           String mensaje;
           switch (e.code) {
@@ -170,10 +136,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       _navegando = false;
-      setState(() {
-        _isLoading = false;
-        _fallos++;
-      });
+      setState(() => _isLoading = false);
       _mostrarMensaje(
         e.message ?? 'Ocurrió un error de autenticación.',
         esError: true,
@@ -181,10 +144,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
     } catch (e) {
       if (!mounted) return;
       _navegando = false;
-      setState(() {
-        _isLoading = false;
-        _fallos++;
-      });
+      setState(() => _isLoading = false);
       _mostrarMensaje('Ocurrió un error inesperado: $e', esError: true);
     }
   }
@@ -211,6 +171,8 @@ class _PantallaLoginState extends State<PantallaLogin> {
             child: Column(
               children: [
                 const SizedBox(height: 16),
+                const LogoTecGram(tamano: 110),
+                const SizedBox(height: 16),
                 const Text(
                   'TaroGram',
                   style: TextStyle(
@@ -219,26 +181,12 @@ class _PantallaLoginState extends State<PantallaLogin> {
                     color: Color.fromARGB(255, 142, 34, 209),
                   ),
                 ),
-                const SizedBox(height: 12),
-
-                OsoLogin(
-                  tapandoOjos: false,
-                  mirada: _mirada,
-                  mirandoCampo: _mirandoCampo,
-                  fallos: _fallos,
-                ),
-
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
                 TextFormField(
                   controller: _telefonoController,
-                  focusNode: _focoTelefono,
                   enabled: !_isLoading,
                   keyboardType: TextInputType.phone,
-                  onChanged: (texto) {
-                    final vista = (texto.length * 2.0).clamp(0, 100);
-                    setState(() => _mirada = vista / 50 - 1);
-                  },
                   decoration: const InputDecoration(
                     labelText: 'Número de teléfono',
                     hintText: 'Ej. 9991234567',
@@ -253,7 +201,6 @@ class _PantallaLoginState extends State<PantallaLogin> {
 
                 TextFormField(
                   controller: _nombreController,
-                  focusNode: _focoNombre,
                   enabled: !_isLoading,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
@@ -273,7 +220,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _iniciarSesion,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Color.fromARGB(255, 142, 34, 209),
+                      backgroundColor: const Color.fromARGB(255, 142, 34, 209),
                       foregroundColor: Colors.white,
                     ),
                     child: _isLoading
