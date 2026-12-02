@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:tarogram/data/perfil_local.dart';
 import 'package:tarogram/firebase_options.dart';
 import 'package:tarogram/models/usuario.dart';
 import 'package:tarogram/screens/pantalla_chats.dart';
@@ -47,6 +48,10 @@ Future<void> main() async {
   // Configurar idioma español.
   await FirebaseAuth.instance.setLanguageCode('es');
 
+  // Cargar el tema guardado y las fotos locales antes de arrancar.
+  await TemaActual.cargar();
+  await PerfilLocal.cargar();
+
   runApp(const TecGramApp());
 }
 
@@ -55,11 +60,16 @@ class TecGramApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TaroGram',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.claro,
-      home: const AuthGate(),
+    return ListenableBuilder(
+      listenable: TemaActual.notifier,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'TaroGram',
+          debugShowCheckedModeBanner: false,
+          theme: TemaActual.datos.themeData,
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }
