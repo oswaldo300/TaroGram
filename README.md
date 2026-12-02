@@ -1,25 +1,51 @@
-# TecGram
+<p align="center">
+  <img src="assets/images/logo_tarogram.png" alt="TaroGram" width="180" />
+</p>
 
-Clon de Telegram hecho en Flutter. Proyecto final de la materia de
-Programación Móvil — Instituto Tecnológico de Mérida.
+<h1 align="center">TaroGram</h1>
 
-TecGram replica las funciones básicas de Telegram: inicio de sesión con
-validación, bandeja de entrada con lista de chats y sala de chat con
-burbujas de mensaje. Todo funciona en local, sin servidor: los datos son
-de ejemplo y los mensajes se guardan solo en memoria.
+<p align="center">
+  <b>Cliente de mensajería estilo Telegram, hecho en Flutter.</b><br />
+  Proyecto final de Programación de Aplicaciones Móviles — Instituto Tecnológico de Mérida.
+</p>
 
-## Qué hace la app
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-3.44%2B-02569B?logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?logo=firebase&logoColor=black" alt="Firebase" />
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
+</p>
 
-- **Login**: pide teléfono (10 dígitos), nombre y clave, con validación
-  en cada campo. Mientras verifica, el botón queda bloqueado para evitar
-  toques repetidos (anti-spam). El oso de arriba reacciona: mira al campo
-  que estás llenando y se tapa los ojos cuando escribes la clave.
-- **Bandeja de entrada**: lista de chats con `ListView.builder`, buscador,
-  avatares con iniciales, último mensaje, hora y contador de no leídos.
-  Menú lateral con los datos del usuario.
-- **Sala de chat**: burbujas de emisor (azul, derecha) y receptor
-  (blanca, izquierda) con hora y palomitas de leído. Al mandar un mensaje
-  el contacto contesta solo después de un momento.
+---
+
+## Qué es
+
+TaroGram es un clon de Telegram para Android. Se entra con número de teléfono, como en Telegram: Firebase manda un código de verificación por SMS y la primera vez crea la cuenta y guarda el perfil en Firestore (`usuarios/{uid}`).
+
+Los chats usan datos de ejemplo en local con respuestas simuladas. El chat en tiempo real con Firestore es la fase 2 del proyecto.
+
+## Funciones
+
+- **Login por teléfono** — número a 10 dígitos (+52), código de verificación de 6 dígitos, reenvío de código y bloqueo anti-spam del botón mientras verifica.
+- **Lista de chats** — buscador, avatares con iniciales, último mensaje, hora y contador de no leídos.
+- **Sala de chat** — burbujas propias y del contacto con hora y palomitas de leído, adjuntos y emojis.
+- **Adjuntos** — cámara, galería (solo imágenes) y archivos (solo documentos). Las imágenes se ven en el chat y los archivos como tarjeta.
+- **Emojis** — selector de emojis de código abierto que inserta en el campo de texto.
+- **Estados** — estados de ejemplo y propios (texto o foto), con visor a pantalla completa.
+- **Nuevo chat y nuevo grupo** — buscar contacto y abrir o crear el chat; crear grupo con nombre y varios contactos.
+- **Mensajes guardados** — chat fijado arriba; se guarda un mensaje con pulsación larga.
+- **Ajustes** — foto de perfil, foto de portada y 3 temas: **TaroGram** (morado), **Telegram** (azul) y **WhatsApp** (verde), con persistencia.
+- **Menú de opciones** — el mismo menú en la lista de chats y dentro del chat (nuevo grupo, nuevo chat, mensajes guardados, estados, ajustes y volver a la lista).
+
+## Tecnologías
+
+| Capa | Herramienta |
+| ---- | ----------- |
+| UI | Flutter (Material 3) |
+| Auth | Firebase Authentication (teléfono / SMS) |
+| Datos | Cloud Firestore (perfil `usuarios/{uid}`) |
+| Local | `shared_preferences`, `path_provider` |
+| Multimedia | `image_picker`, `file_picker`, `emoji_picker_flutter` |
+| Estado | `StatefulWidget` + `setState()` |
 
 ## Cómo correrlo
 
@@ -34,76 +60,74 @@ Para compilar el APK:
 flutter build apk --release
 ```
 
+### Probar el login
+
+El login usa Firebase Phone Auth. Para la demo, el proyecto tiene un **número de prueba** (no recibe SMS real, se escribe el código directo):
+
+- Número: `+52 9994255490`
+- Código: `123456`
+
+> `android/app/google-services.json` y `lib/firebase_options.dart` no se suben al repo (están en `.gitignore`). Cada quien los genera desde su propio proyecto de Firebase o los pide al equipo.
+
 ## Estructura del proyecto
 
 ```text
 lib/
-├── main.dart               # Punto de entrada, tema y pantalla inicial
+├── main.dart                    # Entrada, tema y pantalla inicial
+├── firebase_options.dart        # Configuración de Firebase (no se sube)
 ├── theme/
-│   └── app_theme.dart      # Colores (azul Telegram + azul ITM)
+│   └── app_theme.dart           # Temas TaroGram / Telegram / WhatsApp
 ├── models/
-│   ├── usuario.dart        # Usuario que inicia sesión / contacto
-│   ├── chat.dart           # Conversación: contacto + mensajes
-│   └── mensaje.dart        # Un mensaje (texto, hora, mío o no)
+│   ├── usuario.dart             # Usuario y contacto
+│   ├── chat.dart                # Conversación: contacto + mensajes
+│   ├── mensaje.dart             # Mensaje (texto, imagen o archivo)
+│   └── estado.dart              # Estado (texto o foto)
 ├── data/
-│   └── datos_ejemplo.dart  # Chats y respuestas de ejemplo (sin servidor)
+│   ├── datos_ejemplo.dart       # Chats, contactos y respuestas de ejemplo
+│   ├── estados_local.dart       # Estados guardados en local
+│   ├── perfil_local.dart        # Perfil y tema guardados en local
+│   └── perfil_usuario.dart      # Perfil en Firestore (usuarios/{uid})
 ├── utils/
-│   └── validadores.dart    # Validación de teléfono, nombre y clave
+│   └── validadores.dart         # Validación de teléfono y nombre
 ├── widgets/
-│   ├── logo_tecgram.dart   # Logo dibujado y avatar con iniciales
-│   ├── oso_login.dart      # Oso animado del login (Rive o dibujado)
-│   ├── tarjeta_chat.dart   # Renglón de la bandeja de entrada
-│   └── burbuja_mensaje.dart
+│   ├── menu_opciones.dart       # Menú de 3 puntos (reutilizable)
+│   ├── tarjeta_chat.dart        # Renglón de la lista de chats
+│   ├── burbuja_mensaje.dart     # Burbuja de mensaje
+│   └── logo_tecgram.dart        # Logo y avatar con iniciales
 └── screens/
-    ├── pantalla_login.dart # Login con validación y anti-spam
-    ├── pantalla_chats.dart # Bandeja de entrada
-    └── pantalla_chat.dart  # Sala de chat con envío y auto-respuesta
+    ├── pantalla_login.dart          # Login por teléfono
+    ├── pantalla_verificacion.dart   # Código de 6 dígitos
+    ├── pantalla_chats.dart          # Lista de chats
+    ├── pantalla_chat.dart           # Sala de chat
+    ├── pantalla_ajustes.dart        # Ajustes, foto, portada y temas
+    ├── pantalla_estados.dart        # Estados y visor
+    ├── pantalla_nuevo_chat.dart     # Crear / abrir chat
+    └── pantalla_nuevo_grupo.dart    # Crear grupo
 ```
 
-## Decisiones de diseño
+## Estado y pendientes
 
-- **Gestión de estado**: solo `StatefulWidget` + `setState()`, como pide
-  el proyecto. No se usó Provider ni otro paquete de estado.
-- **Colores**: azul Telegram `#0088cc` como principal y azul institucional
-  `#003B71` como secundario. Burbujas propias en azul claro, del otro
-  en blanco.
-- **Inspiración**: la interfaz sigue los patrones del cliente oficial de
-  Telegram y de clientes de código abierto como Cherrygram (fork del
-  cliente oficial de Android) y Mithka (cliente Flutter con TDLib). El
-  código es original, escrito para este proyecto; no se copió código de
-  esos repositorios.
-- **Logo**: el logo es un avión de papel dibujado con widgets. El logo
-  oficial del ITM no se incluye; ver `assets/images/README.md`.
-- **Oso Rive**: el login intenta cargar `assets/rive/oso_login.riv`. Si no
-  está el archivo, usa un oso dibujado con widgets. Ver
-  `assets/rive/README.md` para conseguir el archivo.
+- [x] Login por teléfono con Firebase (número de prueba)
+- [x] Lista de chats, sala de chat y respuestas simuladas
+- [x] Ajustes, temas, estados, grupos y mensajes guardados
+- [x] Adjuntos (cámara, galería, archivos) y emojis
+- [ ] Chat en tiempo real con Firestore (fase 2)
+- [ ] Ícono launcher con el logo de TaroGram
+
+## Equipo
+
+- **Oswaldo Carrillo Moreno** — app, UI y rebrand a TaroGram
+- **Diego Canché Pacheco** — Firebase (Auth + Firestore) y chat en tiempo real (fase 2)
 
 ## Convenciones de commits
 
-Se usa [Conventional Commits](https://www.conventionalcommits.org/):
+Se usa [Conventional Commits](https://www.conventionalcommits.org/) en inglés:
 
 | Prefijo | Para qué |
 | ------- | -------- |
 | `feat:` | Nuevas pantallas o funciones |
-| `fix:` | Corrección de bugs o desbordamientos |
+| `fix:` | Corrección de bugs |
 | `ui:` | Estilos, colores, bordes o márgenes |
 | `refactor:` | Limpieza de código o extracción de widgets |
 | `docs:` | Cambios en documentación |
-
-Ejemplos:
-
-```bash
-git commit -m "feat: agregar pantalla de lista de chats"
-git commit -m "fix: corregir overflow en pantalla de login"
-git commit -m "ui: actualizar color de burbujas de chat"
-git commit -m "refactor: extraer widget de tarjeta de mensaje"
-git commit -m "docs: actualizar instrucciones en README.md"
-```
-
-## Pendientes / mejoras posibles
-
-- Guardar los chats con `shared_preferences` o SQLite para que no se
-  pierdan al cerrar la app.
-- Poner el logo oficial del ITM (ver `assets/images/README.md`).
-- Descargar el archivo `.riv` del oso (ver `assets/rive/README.md`).
-- Agregar fotos de perfil reales en lugar de iniciales.
+| `chore:` | Dependencias y configuración |
