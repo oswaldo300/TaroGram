@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:tecgram/models/chat.dart';
-import 'package:tecgram/theme/app_theme.dart';
-import 'package:tecgram/widgets/logo_tecgram.dart';
+import 'package:tarogram/models/chat.dart';
+import 'package:tarogram/theme/app_theme.dart';
+import 'package:tarogram/widgets/logo_tecgram.dart';
 
 // Un renglón de la bandeja de entrada: avatar, nombre, último mensaje,
 // hora y contador de mensajes sin leer.
@@ -40,7 +40,7 @@ class TarjetaChat extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               color:
-                  chat.sinLeer > 0 ? AppTheme.azulTelegram : AppTheme.textoGris,
+                  chat.sinLeer > 0 ? AppTheme.moradoTaro : AppTheme.textoGris,
             ),
           ),
         ],
@@ -51,7 +51,7 @@ class TarjetaChat extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(right: 3),
               child:
-                  Icon(Icons.done_all, size: 16, color: AppTheme.azulTelegram),
+                  Icon(Icons.done_all, size: 16, color: AppTheme.moradoTaro),
             ),
           Expanded(
             child: Text(
@@ -65,7 +65,7 @@ class TarjetaChat extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: const BoxDecoration(
-                color: AppTheme.azulTelegram,
+                color: AppTheme.moradoTaro,
                 shape: BoxShape.circle,
               ),
               child: Text(

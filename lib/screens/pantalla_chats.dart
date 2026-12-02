@@ -1,13 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:tecgram/data/datos_ejemplo.dart';
-import 'package:tecgram/models/chat.dart';
-import 'package:tecgram/models/usuario.dart';
-import 'package:tecgram/screens/pantalla_chat.dart';
-import 'package:tecgram/screens/pantalla_login.dart';
-import 'package:tecgram/theme/app_theme.dart';
-import 'package:tecgram/widgets/logo_tecgram.dart';
-import 'package:tecgram/widgets/tarjeta_chat.dart';
+import 'package:tarogram/data/datos_ejemplo.dart';
+import 'package:tarogram/models/chat.dart';
+import 'package:tarogram/models/usuario.dart';
+import 'package:tarogram/screens/pantalla_chat.dart';
+import 'package:tarogram/screens/pantalla_login.dart';
+import 'package:tarogram/theme/app_theme.dart';
+import 'package:tarogram/widgets/logo_tecgram.dart';
+import 'package:tarogram/widgets/tarjeta_chat.dart';
 
 // Bandeja de entrada: lista de conversaciones.
 // Se usa ListView.builder para que solo se dibujen los renglones visibles
@@ -201,7 +201,7 @@ class _PantallaChatsState extends State<PantallaChats> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              color: AppTheme.azulTelegram,
+              color: AppTheme.moradoTaro,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

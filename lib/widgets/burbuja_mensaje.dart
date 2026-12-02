@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:tecgram/models/mensaje.dart';
-import 'package:tecgram/theme/app_theme.dart';
+import 'package:tarogram/models/mensaje.dart';
+import 'package:tarogram/theme/app_theme.dart';
 
 // Burbuja de mensaje: a la derecha y azul si es mía,
 // a la izquierda y blanca si es del otro. Igual que en Telegram,
@@ -64,7 +64,7 @@ class BurbujaMensaje extends StatelessWidget {
                     mensaje.leido ? Icons.done_all : Icons.done,
                     size: 15,
                     color: mensaje.leido
-                        ? AppTheme.azulTelegram
+                        ? AppTheme.moradoTaro
                         : AppTheme.textoGris,
                   ),
                 ],

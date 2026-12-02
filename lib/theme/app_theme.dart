@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  static const Color azulTelegram = Color.fromARGB(255, 142, 34, 209);
-  static const Color azulClaro = Color(0xFFB56CE6);
-  static const Color azulOscuro = Color(0xFF5A1187);
+  static const Color moradoTaro = Color.fromARGB(255, 142, 34, 209);
+  static const Color moradoClaro = Color(0xFFB56CE6);
+  static const Color moradoOscuro = Color(0xFF5A1187);
   static const Color azulTec = Color(0xFF003B71);
 
   // Fondo general de la app (lavanda muy suave que combina con el morado Taro)
@@ -24,8 +24,8 @@ class AppTheme {
   static final ThemeData claro = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: azulTelegram,
-      primary: azulTelegram,
+      seedColor: moradoTaro,
+      primary: moradoTaro,
       surface: fondoApp,
     ),
     scaffoldBackgroundColor: fondoApp,
@@ -33,13 +33,13 @@ class AppTheme {
       backgroundColor: fondoApp,
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: azulTelegram,
+      backgroundColor: moradoTaro,
       foregroundColor: Colors.white,
       centerTitle: false,
       elevation: 2,
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: azulTelegram,
+      backgroundColor: moradoTaro,
       foregroundColor: Colors.white,
     ),
   );

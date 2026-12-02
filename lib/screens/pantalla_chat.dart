@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:tecgram/data/datos_ejemplo.dart';
-import 'package:tecgram/models/chat.dart';
-import 'package:tecgram/models/mensaje.dart';
-import 'package:tecgram/theme/app_theme.dart';
-import 'package:tecgram/widgets/burbuja_mensaje.dart';
-import 'package:tecgram/widgets/logo_tecgram.dart';
+import 'package:tarogram/data/datos_ejemplo.dart';
+import 'package:tarogram/models/chat.dart';
+import 'package:tarogram/models/mensaje.dart';
+import 'package:tarogram/theme/app_theme.dart';
+import 'package:tarogram/widgets/burbuja_mensaje.dart';
+import 'package:tarogram/widgets/logo_tecgram.dart';
 
 // Sala de chat individual: burbujas de mensajes, campo de texto y botón
 // de enviar. Al mandar un mensaje se agrega con setState y el contacto
@@ -216,7 +216,7 @@ class _PantallaChatState extends State<PantallaChat> {
           ),
           Container(
             decoration: const BoxDecoration(
-              color: AppTheme.azulTelegram,
+              color: AppTheme.moradoTaro,
               shape: BoxShape.circle,
             ),
             child: IconButton(
