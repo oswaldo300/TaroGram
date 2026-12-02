@@ -11,15 +11,36 @@ class TarjetaChat extends StatelessWidget {
 
   const TarjetaChat({super.key, required this.chat, required this.alTocar});
 
+  String _textoUltimo() {
+    final ultimo = chat.ultimoMensaje;
+    if (ultimo == null) return '';
+    if (ultimo.esImagen) return '📷 Foto';
+    if (ultimo.esArchivo) return '📎 ${ultimo.nombreArchivo ?? 'Archivo'}';
+    return ultimo.texto;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ultimo = chat.ultimoMensaje;
+    final datos = TemaActual.datos;
     return ListTile(
       onTap: alTocar,
-      leading: AvatarIniciales(
-        iniciales: chat.contacto.iniciales,
-        nombre: chat.contacto.nombre,
-      ),
+      leading: chat.esGuardados
+          ? CircleAvatar(
+              radius: 26,
+              backgroundColor: datos.primario,
+              child: const Icon(Icons.bookmark, color: Colors.white),
+            )
+          : chat.esGrupo
+              ? CircleAvatar(
+                  radius: 26,
+                  backgroundColor: datos.primario,
+                  child: const Icon(Icons.group, color: Colors.white),
+                )
+              : AvatarIniciales(
+                  iniciales: chat.contacto.iniciales,
+                  nombre: chat.contacto.nombre,
+                ),
       title: Row(
         children: [
           if (chat.fijado)
@@ -39,8 +60,7 @@ class TarjetaChat extends StatelessWidget {
             chat.horaCorta,
             style: TextStyle(
               fontSize: 12,
-              color:
-                  chat.sinLeer > 0 ? AppTheme.moradoTaro : AppTheme.textoGris,
+              color: chat.sinLeer > 0 ? datos.primario : AppTheme.textoGris,
             ),
           ),
         ],
@@ -48,14 +68,13 @@ class TarjetaChat extends StatelessWidget {
       subtitle: Row(
         children: [
           if (ultimo != null && ultimo.esMio)
-            const Padding(
-              padding: EdgeInsets.only(right: 3),
-              child:
-                  Icon(Icons.done_all, size: 16, color: AppTheme.moradoTaro),
+            Padding(
+              padding: const EdgeInsets.only(right: 3),
+              child: Icon(Icons.done_all, size: 16, color: datos.primario),
             ),
           Expanded(
             child: Text(
-              ultimo?.texto ?? '',
+              _textoUltimo(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: AppTheme.textoGris),
@@ -64,8 +83,8 @@ class TarjetaChat extends StatelessWidget {
           if (chat.sinLeer > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: const BoxDecoration(
-                color: AppTheme.moradoTaro,
+              decoration: BoxDecoration(
+                color: datos.primario,
                 shape: BoxShape.circle,
               ),
               child: Text(

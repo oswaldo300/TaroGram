@@ -1,12 +1,18 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:tarogram/data/datos_ejemplo.dart';
+import 'package:tarogram/data/perfil_local.dart';
 import 'package:tarogram/models/chat.dart';
 import 'package:tarogram/models/usuario.dart';
+import 'package:tarogram/screens/pantalla_ajustes.dart';
 import 'package:tarogram/screens/pantalla_chat.dart';
+import 'package:tarogram/screens/pantalla_estados.dart';
 import 'package:tarogram/screens/pantalla_login.dart';
+import 'package:tarogram/screens/pantalla_nuevo_chat.dart';
+import 'package:tarogram/screens/pantalla_nuevo_grupo.dart';
 import 'package:tarogram/theme/app_theme.dart';
 import 'package:tarogram/widgets/logo_tecgram.dart';
+import 'package:tarogram/widgets/menu_opciones.dart';
 import 'package:tarogram/widgets/tarjeta_chat.dart';
 
 // Bandeja de entrada: lista de conversaciones.
@@ -47,30 +53,101 @@ class _PantallaChatsState extends State<PantallaChats> {
         .toList();
   }
 
-  // Abre la sala de chat y al regresar marca sus mensajes como leídos
+  // Abre la sala de chat y al regresar marca sus mensajes como leídos.
+  // Se marcan en la misma lista para no romper la referencia del chat
+  // compartido de "Mensajes guardados".
   Future<void> _abrirChat(Chat chat) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => PantallaChat(chat: chat)),
+      MaterialPageRoute(
+        builder: (_) => PantallaChat(
+          chat: chat,
+          usuarioActual: widget.usuario,
+          chatsExistentes: _chats,
+        ),
+      ),
     );
+    if (!mounted) return;
     setState(() {
-      final i = _chats.indexWhere((c) => c.id == chat.id);
-      if (i >= 0) {
-        final leidos = chat.mensajes.map((m) => m.copiadoComoLeido()).toList();
-        _chats[i] = Chat(
-          id: chat.id,
-          contacto: chat.contacto,
-          mensajes: leidos,
-          fijado: chat.fijado,
-          silenciado: chat.silenciado,
-        );
+      for (var i = 0; i < chat.mensajes.length; i++) {
+        final m = chat.mensajes[i];
+        if (!m.esMio && !m.leido) {
+          chat.mensajes[i] = m.copiadoComoLeido();
+        }
       }
     });
+  }
+
+  // Agrega un chat nuevo a la lista (después de los fijados) y lo abre
+  Future<void> _agregarYAbrir(Chat chat) async {
+    setState(() {
+      final existe = _chats.any((c) => c.id == chat.id);
+      if (!existe) {
+        final idx = _chats.indexWhere((c) => !c.fijado);
+        if (idx < 0) {
+          _chats.add(chat);
+        } else {
+          _chats.insert(idx, chat);
+        }
+      }
+    });
+    await _abrirChat(chat);
+  }
+
+  // Acciones del menú de 3 puntos (y del menú lateral)
+  Future<void> _accionMenu(OpcionMenu opcion) async {
+    switch (opcion) {
+      case OpcionMenu.nuevoGrupo:
+        final grupo = await Navigator.push<Chat>(
+          context,
+          MaterialPageRoute(builder: (_) => const PantallaNuevoGrupo()),
+        );
+        if (grupo != null && mounted) await _agregarYAbrir(grupo);
+      case OpcionMenu.nuevoChat:
+        await _irNuevoChat();
+      case OpcionMenu.guardados:
+        final guardados =
+            _chats.where((c) => c.esGuardados).firstOrNull ??
+            DatosEjemplo.chats.firstWhere((c) => c.esGuardados);
+        if (mounted) await _abrirChat(guardados);
+      case OpcionMenu.estados:
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PantallaEstados(
+              miNombre: widget.usuario.nombre,
+              misIniciales: widget.usuario.iniciales,
+            ),
+          ),
+        );
+      case OpcionMenu.ajustes:
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PantallaAjustes(usuario: widget.usuario),
+          ),
+        );
+      case OpcionMenu.volver:
+        break;
+    }
+  }
+
+  Future<void> _irNuevoChat() async {
+    final chat = await Navigator.push<Chat>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PantallaNuevoChat(chatsExistentes: _chats),
+      ),
+    );
+    if (chat != null && mounted) await _agregarYAbrir(chat);
   }
 
   @override
   Widget build(BuildContext context) {
     final filtrados = _chatsFiltrados;
+    final datos = TemaActual.datos;
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -88,17 +165,7 @@ class _PantallaChatsState extends State<PantallaChats> {
               );
             },
           ),
-          PopupMenuButton<String>(
-            onSelected: (valor) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('$valor estará disponible pronto')),
-              );
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'Nuevo grupo', child: Text('Nuevo grupo')),
-              PopupMenuItem(value: 'Ajustes', child: Text('Ajustes')),
-            ],
-          ),
+          MenuOpciones(onSeleccion: _accionMenu),
         ],
       ),
       drawer: _menuLateral(),
@@ -112,7 +179,7 @@ class _PantallaChatsState extends State<PantallaChats> {
                 hintText: 'Buscar chats',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
-                fillColor: const Color(0xFFEBE0F4),
+                fillColor: datos.primario.withValues(alpha: 0.08),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
                   borderSide: BorderSide.none,
@@ -138,13 +205,7 @@ class _PantallaChatsState extends State<PantallaChats> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Nuevo chat: elige un contacto de la lista'),
-            ),
-          );
-        },
+        onPressed: _irNuevoChat,
         child: const Icon(Icons.edit),
       ),
     );
@@ -193,6 +254,7 @@ class _PantallaChatsState extends State<PantallaChats> {
 
   // Menú lateral estilo Telegram con los datos del usuario
   Widget _menuLateral() {
+    final datos = TemaActual.datos;
     return Drawer(
       child: SafeArea(
         child: Column(
@@ -201,14 +263,20 @@ class _PantallaChatsState extends State<PantallaChats> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              color: AppTheme.moradoTaro,
+              color: datos.primario,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AvatarIniciales(
-                    iniciales: widget.usuario.iniciales,
-                    nombre: widget.usuario.nombre,
-                    radio: 32,
+                  ValueListenableBuilder<String?>(
+                    valueListenable: PerfilLocal.fotoPerfil,
+                    builder: (context, ruta, _) {
+                      return AvatarIniciales(
+                        iniciales: widget.usuario.iniciales,
+                        nombre: widget.usuario.nombre,
+                        radio: 32,
+                        rutaFoto: ruta,
+                      );
+                    },
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -222,32 +290,52 @@ class _PantallaChatsState extends State<PantallaChats> {
                   Text(
                     widget.usuario.correo.isNotEmpty
                         ? widget.usuario.correo
-                        : '${widget.usuario.telefono}',
+                        : widget.usuario.telefono,
                     style: const TextStyle(color: Colors.white70),
                   ),
                 ],
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.group),
+              leading: const Icon(Icons.group_add),
               title: const Text('Nuevo grupo'),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(context);
+                _accionMenu(OpcionMenu.nuevoGrupo);
+              },
             ),
             ListTile(
-              leading: const Icon(Icons.person),
-              title: const Text('Contactos'),
-              onTap: () => Navigator.pop(context),
+              leading: const Icon(Icons.person_add),
+              title: const Text('Nuevo chat'),
+              onTap: () {
+                Navigator.pop(context);
+                _irNuevoChat();
+              },
             ),
             ListTile(
               leading: const Icon(Icons.bookmark),
               title: const Text('Mensajes guardados'),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(context);
+                _accionMenu(OpcionMenu.guardados);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.circle_outlined),
+              title: const Text('Estados'),
+              onTap: () {
+                Navigator.pop(context);
+                _accionMenu(OpcionMenu.estados);
+              },
             ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.settings),
               title: const Text('Ajustes'),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(context);
+                _accionMenu(OpcionMenu.ajustes);
+              },
             ),
             const Spacer(),
             const Divider(),

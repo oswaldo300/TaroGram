@@ -187,7 +187,7 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Verificar teléfono'),
-        backgroundColor: AppTheme.moradoTaro,
+        backgroundColor: TemaActual.datos.primario,
         foregroundColor: Colors.white,
       ),
       body: SafeArea(
@@ -248,7 +248,7 @@ class _PantallaVerificacionState extends State<PantallaVerificacion> {
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _verificarCodigo,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.moradoTaro,
+                        backgroundColor: TemaActual.datos.primario,
                         foregroundColor: Colors.white,
                       ),
                       child: _isLoading
