@@ -22,6 +22,7 @@ import 'package:tarogram/theme/app_theme.dart';
 import 'package:tarogram/widgets/burbuja_mensaje.dart';
 import 'package:tarogram/widgets/logo_tecgram.dart';
 import 'package:tarogram/widgets/menu_opciones.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // Sala de chat en tiempo real con Cloud Firestore (y modo local para
 // "Mensajes guardados"). Incluye campo de texto, emojis y clip.
@@ -629,6 +630,35 @@ class _PantallaChatState extends State<PantallaChat> {
     );
   }
 
+  // Abre el marcador del teléfono con el número del contacto.
+  Future<void> _llamarContacto(Usuario contacto) async {
+    final telefono = contacto.telefono.trim();
+    if (telefono.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Este contacto no tiene número de teléfono'),
+        ),
+      );
+      return;
+    }
+    final limpio = telefono.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+    final uri = Uri(scheme: 'tel', path: limpio);
+    try {
+      final ok = await launchUrl(uri);
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo abrir la app de teléfono')),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir la app de teléfono')),
+      );
+    }
+  }
+
   Widget _tituloAppBar() {
     Widget construirFila(Usuario contacto) {
       final fila = Row(
@@ -701,16 +731,18 @@ class _PantallaChatState extends State<PantallaChat> {
         titleSpacing: 0,
         title: _tituloAppBar(),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.call),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Las llamadas no están en este MVP'),
-                ),
-              );
-            },
-          ),
+          if (!widget.chat.esGuardados && !widget.chat.esGrupo)
+            StreamBuilder<Usuario?>(
+              stream: _contactoStream,
+              initialData: widget.chat.contacto,
+              builder: (context, snapshot) {
+                final contacto = snapshot.data ?? widget.chat.contacto;
+                return IconButton(
+                  icon: const Icon(Icons.call),
+                  onPressed: () => _llamarContacto(contacto),
+                );
+              },
+            ),
           MenuOpciones(onSeleccion: _accionMenu, mostrarVolver: true),
         ],
       ),
