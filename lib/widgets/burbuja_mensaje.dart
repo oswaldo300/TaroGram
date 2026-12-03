@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:tarogram/models/mensaje.dart';
 import 'package:tarogram/theme/app_theme.dart';
 
@@ -58,7 +59,7 @@ class BurbujaMensaje extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (mensaje.esImagen) _foto(context),
-            if (mensaje.esArchivo) _archivo(),
+            if (mensaje.esArchivo) _archivo(context),
             if (mensaje.texto.isNotEmpty)
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -177,31 +178,55 @@ class BurbujaMensaje extends StatelessWidget {
     );
   }
 
-  // Tarjeta del archivo adjunto (nombre + icono)
-  Widget _archivo() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      margin: const EdgeInsets.only(bottom: 6),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.insert_drive_file, size: 30),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              mensaje.nombreArchivo ?? 'Archivo',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+  // Tarjeta del archivo adjunto (nombre + icono). Al tocarla abre el
+  // archivo con el selector de apps de Android.
+  Widget _archivo(BuildContext context) {
+    return GestureDetector(
+      onTap: () => _abrirArchivo(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        margin: const EdgeInsets.only(bottom: 6),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.insert_drive_file, size: 30),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                mensaje.nombreArchivo ?? 'Archivo',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  // Abre el archivo local con el selector de apps de Android.
+  Future<void> _abrirArchivo(BuildContext context) async {
+    final ruta = mensaje.rutaArchivo;
+    if (ruta == null || ruta.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No hay archivo para abrir')),
+      );
+      return;
+    }
+    final resultado = await OpenFilex.open(ruta);
+    if (resultado.type != ResultType.done) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo abrir el archivo: ${resultado.message}'),
+        ),
+      );
+    }
   }
 
   // Hora + palomitas (solo en mis mensajes)
