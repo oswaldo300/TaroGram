@@ -25,6 +25,7 @@ class PerfilUsuario {
       final nuevoUsuario = Usuario.desdeNombre(
         nombre,
         usuarioFirebase.phoneNumber ?? telefono,
+        uid: usuarioFirebase.uid,
         correo: usuarioFirebase.email ?? '',
       );
 
@@ -48,6 +49,7 @@ class PerfilUsuario {
     final nombreGuardado = datos['nombre'] as String? ?? nombre;
 
     return Usuario(
+      uid: usuarioFirebase.uid,
       nombre: nombreGuardado,
       telefono:
           datos['telefono'] as String? ??
@@ -60,6 +62,8 @@ class PerfilUsuario {
             usuarioFirebase.phoneNumber ?? telefono,
           ).iniciales,
       correo: datos['correo'] as String? ?? usuarioFirebase.email ?? '',
+      fotoPerfilBase64: datos['fotoPerfilBase64'] as String?,
+      fotoPortadaBase64: datos['fotoPortadaBase64'] as String?,
     );
   }
 }

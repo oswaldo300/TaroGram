@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -26,12 +28,13 @@ class LogoTecGram extends StatelessWidget {
 
 // Avatar redondo con las iniciales del contacto, color según su nombre
 // (así cada chat tiene su color sin necesidad de fotos).
-// Si se pasa rutaFoto, muestra esa foto; si falla, caen las iniciales.
+// Soporta foto en base64 (Firestore) o rutaFoto local; si falla, caen las iniciales.
 class AvatarIniciales extends StatelessWidget {
   final String iniciales;
   final String nombre;
   final double radio;
   final String? rutaFoto;
+  final String? fotoBase64;
 
   const AvatarIniciales({
     super.key,
@@ -39,6 +42,7 @@ class AvatarIniciales extends StatelessWidget {
     required this.nombre,
     this.radio = 26,
     this.rutaFoto,
+    this.fotoBase64,
   });
 
   // Color fijo a partir del nombre, para que no cambie entre pantallas
@@ -58,8 +62,31 @@ class AvatarIniciales extends StatelessWidget {
     return colores[suma % colores.length];
   }
 
+  Uint8List? _decodificarBase64() {
+    if (fotoBase64 == null || fotoBase64!.isEmpty) return null;
+    try {
+      return base64Decode(fotoBase64!);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bytes = _decodificarBase64();
+    if (bytes != null) {
+      return ClipOval(
+        child: Image.memory(
+          bytes,
+          width: radio * 2,
+          height: radio * 2,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => _avatarIniciales(),
+        ),
+      );
+    }
+
     if (rutaFoto != null && rutaFoto!.isNotEmpty) {
       return ClipOval(
         child: Image.file(
@@ -71,6 +98,7 @@ class AvatarIniciales extends StatelessWidget {
         ),
       );
     }
+
     return _avatarIniciales();
   }
 

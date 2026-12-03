@@ -1,51 +1,102 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:tarogram/data/datos_ejemplo.dart';
 import 'package:tarogram/models/chat.dart';
 import 'package:tarogram/models/usuario.dart';
+import 'package:tarogram/services/chat_service.dart';
 import 'package:tarogram/widgets/logo_tecgram.dart';
 
-// Elegir un contacto para abrir o crear un chat con él.
-// Devuelve el Chat con Navigator.pop: si ya existe, el existente;
-// si no, uno nuevo vacío.
+// Elegir un usuario registrado en Firestore para abrir o crear un chat directo.
+// Devuelve el Chat creado/encontrado mediante Navigator.pop.
 class PantallaNuevoChat extends StatefulWidget {
-  final List<Chat> chatsExistentes;
-
-  const PantallaNuevoChat({super.key, required this.chatsExistentes});
+  const PantallaNuevoChat({super.key});
 
   @override
   State<PantallaNuevoChat> createState() => _PantallaNuevoChatState();
 }
 
 class _PantallaNuevoChatState extends State<PantallaNuevoChat> {
+  final _chatService = ChatService();
+  List<Usuario> _usuarios = [];
+  bool _cargando = true;
+  bool _abriendo = false;
+  String? _error;
   String _filtro = '';
 
-  List<Usuario> get _contactos {
-    final q = _filtro.toLowerCase();
-    final lista = DatosEjemplo.contactos;
-    if (q.isEmpty) return lista;
-    return lista.where((c) => c.nombre.toLowerCase().contains(q)).toList();
+  @override
+  void initState() {
+    super.initState();
+    _cargarUsuarios();
   }
 
-  void _elegir(Usuario contacto) {
-    final existente = widget.chatsExistentes
-        .where((c) => c.contacto.telefono == contacto.telefono)
-        .firstOrNull;
-    if (existente != null) {
-      Navigator.pop(context, existente);
+  Future<void> _cargarUsuarios() async {
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      final lista = await _chatService.buscarUsuarios();
+      if (!mounted) return;
+      setState(() {
+        _usuarios = lista;
+        _cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'No se pudieron cargar los usuarios: $e';
+        _cargando = false;
+      });
+    }
+  }
+
+  List<Usuario> get _usuariosFiltrados {
+    final q = _filtro.trim().toLowerCase();
+    if (q.isEmpty) return _usuarios;
+    return _usuarios
+        .where(
+          (u) =>
+              u.nombre.toLowerCase().contains(q) ||
+              u.telefono.toLowerCase().contains(q),
+        )
+        .toList();
+  }
+
+  Future<void> _elegir(Usuario contacto) async {
+    if (_abriendo) return;
+    final miUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (miUid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Debes iniciar sesión primero.')),
+      );
       return;
     }
-    Navigator.pop(
-      context,
-      Chat(
-        id: 'nuevo_${contacto.telefono}',
-        contacto: contacto,
-        mensajes: [],
-      ),
-    );
+
+    setState(() => _abriendo = true);
+    try {
+      final chatId = await _chatService.crearChatDirecto(miUid, contacto.uid);
+      if (!mounted) return;
+      Navigator.pop(
+        context,
+        Chat(
+          id: chatId,
+          participantes: [miUid, contacto.uid],
+          tipo: 'directo',
+          contacto: contacto,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _abriendo = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error al abrir el chat: $e')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final filtrados = _usuariosFiltrados;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Nuevo chat')),
       body: Column(
@@ -54,7 +105,7 @@ class _PantallaNuevoChatState extends State<PantallaNuevoChat> {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Buscar contacto',
+                hintText: 'Buscar por nombre o teléfono',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: Colors.black.withValues(alpha: 0.05),
@@ -66,22 +117,51 @@ class _PantallaNuevoChatState extends State<PantallaNuevoChat> {
               onChanged: (texto) => setState(() => _filtro = texto),
             ),
           ),
+          if (_abriendo) const LinearProgressIndicator(),
           Expanded(
-            child: ListView.builder(
-              itemCount: _contactos.length,
-              itemBuilder: (context, index) {
-                final contacto = _contactos[index];
-                return ListTile(
-                  leading: AvatarIniciales(
-                    iniciales: contacto.iniciales,
-                    nombre: contacto.nombre,
+            child: _cargando
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_error!, textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _cargarUsuarios,
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : filtrados.isEmpty
+                ? Center(
+                    child: Text(
+                      _filtro.trim().isEmpty
+                          ? 'No hay otros usuarios registrados todavía.'
+                          : 'No se encontraron usuarios.',
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: filtrados.length,
+                    itemBuilder: (context, index) {
+                      final contacto = filtrados[index];
+                      return ListTile(
+                        leading: AvatarIniciales(
+                          iniciales: contacto.iniciales,
+                          nombre: contacto.nombre,
+                          fotoBase64: contacto.fotoPerfilBase64,
+                        ),
+                        title: Text(contacto.nombre),
+                        subtitle: Text(contacto.telefono),
+                        onTap: _abriendo ? null : () => _elegir(contacto),
+                      );
+                    },
                   ),
-                  title: Text(contacto.nombre),
-                  subtitle: Text(contacto.telefono),
-                  onTap: () => _elegir(contacto),
-                );
-              },
-            ),
           ),
         ],
       ),

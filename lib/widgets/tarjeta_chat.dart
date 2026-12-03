@@ -8,21 +8,32 @@ import 'package:tarogram/widgets/logo_tecgram.dart';
 class TarjetaChat extends StatelessWidget {
   final Chat chat;
   final VoidCallback alTocar;
+  final String miUid;
+  final int? sinLeerOverride;
 
-  const TarjetaChat({super.key, required this.chat, required this.alTocar});
+  const TarjetaChat({
+    super.key,
+    required this.chat,
+    required this.alTocar,
+    this.miUid = '',
+    this.sinLeerOverride,
+  });
 
-  String _textoUltimo() {
-    final ultimo = chat.ultimoMensaje;
-    if (ultimo == null) return '';
-    if (ultimo.esImagen) return '📷 Foto';
-    if (ultimo.esArchivo) return '📎 ${ultimo.nombreArchivo ?? 'Archivo'}';
-    return ultimo.texto;
+  bool get _ultimoEsMio {
+    if (chat.esGuardados) {
+      return chat.mensajes.isNotEmpty && chat.mensajes.last.esMio;
+    }
+    return miUid.isNotEmpty &&
+        chat.ultimoMensaje.isNotEmpty &&
+        chat.ultimoRemitenteId == miUid;
   }
 
   @override
   Widget build(BuildContext context) {
-    final ultimo = chat.ultimoMensaje;
     final datos = TemaActual.datos;
+    final sinLeer = sinLeerOverride ?? chat.sinLeer;
+    final textoUltimo = chat.textoUltimoMensaje;
+
     return ListTile(
       onTap: alTocar,
       leading: chat.esGuardados
@@ -32,15 +43,16 @@ class TarjetaChat extends StatelessWidget {
               child: const Icon(Icons.bookmark, color: Colors.white),
             )
           : chat.esGrupo
-              ? CircleAvatar(
-                  radius: 26,
-                  backgroundColor: datos.primario,
-                  child: const Icon(Icons.group, color: Colors.white),
-                )
-              : AvatarIniciales(
-                  iniciales: chat.contacto.iniciales,
-                  nombre: chat.contacto.nombre,
-                ),
+          ? CircleAvatar(
+              radius: 26,
+              backgroundColor: datos.primario,
+              child: const Icon(Icons.group, color: Colors.white),
+            )
+          : AvatarIniciales(
+              iniciales: chat.contacto.iniciales,
+              nombre: chat.contacto.nombre,
+              fotoBase64: chat.contacto.fotoPerfilBase64,
+            ),
       title: Row(
         children: [
           if (chat.fijado)
@@ -60,27 +72,27 @@ class TarjetaChat extends StatelessWidget {
             chat.horaCorta,
             style: TextStyle(
               fontSize: 12,
-              color: chat.sinLeer > 0 ? datos.primario : AppTheme.textoGris,
+              color: sinLeer > 0 ? datos.primario : AppTheme.textoGris,
             ),
           ),
         ],
       ),
       subtitle: Row(
         children: [
-          if (ultimo != null && ultimo.esMio)
+          if (_ultimoEsMio)
             Padding(
               padding: const EdgeInsets.only(right: 3),
               child: Icon(Icons.done_all, size: 16, color: datos.primario),
             ),
           Expanded(
             child: Text(
-              _textoUltimo(),
+              textoUltimo,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: AppTheme.textoGris),
             ),
           ),
-          if (chat.sinLeer > 0)
+          if (sinLeer > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
@@ -88,7 +100,7 @@ class TarjetaChat extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Text(
-                '${chat.sinLeer}',
+                '$sinLeer',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,

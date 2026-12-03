@@ -1,10 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:tarogram/data/datos_ejemplo.dart';
 import 'package:tarogram/models/chat.dart';
 import 'package:tarogram/models/usuario.dart';
+import 'package:tarogram/services/chat_service.dart';
 import 'package:tarogram/widgets/logo_tecgram.dart';
 
-// Crear un grupo: nombre + elegir varios contactos.
+// Crear un grupo en Firestore: nombre + elegir miembros reales.
 // Devuelve el Chat del grupo con Navigator.pop.
 class PantallaNuevoGrupo extends StatefulWidget {
   const PantallaNuevoGrupo({super.key});
@@ -14,8 +15,20 @@ class PantallaNuevoGrupo extends StatefulWidget {
 }
 
 class _PantallaNuevoGrupoState extends State<PantallaNuevoGrupo> {
+  final _chatService = ChatService();
   final _nombreController = TextEditingController();
   final _elegidos = <String>{};
+
+  List<Usuario> _usuarios = [];
+  bool _cargando = true;
+  bool _creando = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarUsuarios();
+  }
 
   @override
   void dispose() {
@@ -23,23 +36,69 @@ class _PantallaNuevoGrupoState extends State<PantallaNuevoGrupo> {
     super.dispose();
   }
 
-  void _crear() {
+  Future<void> _cargarUsuarios() async {
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      final lista = await _chatService.buscarUsuarios();
+      if (!mounted) return;
+      setState(() {
+        _usuarios = lista;
+        _cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'No se pudieron cargar los usuarios: $e';
+        _cargando = false;
+      });
+    }
+  }
+
+  Future<void> _crear() async {
     final nombre = _nombreController.text.trim();
-    if (nombre.isEmpty || _elegidos.isEmpty) return;
-    final grupo = Chat(
-      id: 'grupo_${DateTime.now().millisecondsSinceEpoch}',
-      esGrupo: true,
-      contacto: Usuario.desdeNombre(nombre, ''),
-      mensajes: [],
-    );
-    Navigator.pop(context, grupo);
+    if (nombre.isEmpty || _elegidos.isEmpty || _creando) return;
+
+    final miUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (miUid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Debes iniciar sesión primero.')),
+      );
+      return;
+    }
+
+    setState(() => _creando = true);
+    try {
+      final chatId = await _chatService.crearGrupo(
+        miUid,
+        nombre,
+        _elegidos.toList(),
+      );
+      if (!mounted) return;
+      final grupo = Chat(
+        id: chatId,
+        participantes: [miUid, ..._elegidos],
+        tipo: 'grupo',
+        nombreGrupo: nombre,
+        contacto: Usuario.desdeNombre(nombre, ''),
+      );
+      Navigator.pop(context, grupo);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _creando = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No se pudo crear el grupo: $e')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final contactos = DatosEjemplo.contactos;
     final nombreOk = _nombreController.text.trim().isNotEmpty;
-    final puedeCrear = nombreOk && _elegidos.isNotEmpty;
+    final puedeCrear = nombreOk && _elegidos.isNotEmpty && !_creando;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Nuevo grupo')),
       body: Column(
@@ -75,39 +134,74 @@ class _PantallaNuevoGrupoState extends State<PantallaNuevoGrupo> {
             ),
           ),
           Expanded(
-            child: ListView.builder(
-              itemCount: contactos.length,
-              itemBuilder: (context, index) {
-                final contacto = contactos[index];
-                final elegido = _elegidos.contains(contacto.telefono);
-                return CheckboxListTile(
-                  value: elegido,
-                  onChanged: (valor) {
-                    setState(() {
-                      if (valor == true) {
-                        _elegidos.add(contacto.telefono);
-                      } else {
-                        _elegidos.remove(contacto.telefono);
-                      }
-                    });
-                  },
-                  secondary: AvatarIniciales(
-                    iniciales: contacto.iniciales,
-                    nombre: contacto.nombre,
+            child: _cargando
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_error!, textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _cargarUsuarios,
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : _usuarios.isEmpty
+                ? const Center(
+                    child: Text('No hay otros usuarios registrados todavía.'),
+                  )
+                : ListView.builder(
+                    itemCount: _usuarios.length,
+                    itemBuilder: (context, index) {
+                      final contacto = _usuarios[index];
+                      final elegido = _elegidos.contains(contacto.uid);
+                      return CheckboxListTile(
+                        value: elegido,
+                        onChanged: _creando
+                            ? null
+                            : (valor) {
+                                setState(() {
+                                  if (valor == true) {
+                                    _elegidos.add(contacto.uid);
+                                  } else {
+                                    _elegidos.remove(contacto.uid);
+                                  }
+                                });
+                              },
+                        secondary: AvatarIniciales(
+                          iniciales: contacto.iniciales,
+                          nombre: contacto.nombre,
+                          fotoBase64: contacto.fotoPerfilBase64,
+                        ),
+                        title: Text(contacto.nombre),
+                        subtitle: Text(contacto.telefono),
+                      );
+                    },
                   ),
-                  title: Text(contacto.nombre),
-                  subtitle: Text(contacto.telefono),
-                );
-              },
-            ),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                icon: const Icon(Icons.group_add),
-                label: const Text('Crear grupo'),
+                icon: _creando
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.group_add),
+                label: Text(_creando ? 'Creando...' : 'Crear grupo'),
                 onPressed: puedeCrear ? _crear : null,
               ),
             ),

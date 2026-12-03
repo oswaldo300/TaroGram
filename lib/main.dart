@@ -106,6 +106,11 @@ class AuthGate extends StatelessWidget {
       nombre = correo.split('@').first;
     }
 
-    return Usuario.desdeNombre(nombre, user.phoneNumber ?? '', correo: correo);
+    return Usuario.desdeNombre(
+      nombre,
+      user.phoneNumber ?? '',
+      uid: user.uid,
+      correo: correo,
+    );
   }
 }
