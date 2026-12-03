@@ -14,7 +14,7 @@ import 'package:tarogram/theme/app_theme.dart';
 // Por defecto están APAGADOS para que el login por SMS use el Firebase
 // REAL en el celular físico durante la demo. Para probar en local con
 // los emuladores, cambia este valor a true.
-const bool kUsarEmuladores = false;
+const bool kUsarEmuladores = true;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
